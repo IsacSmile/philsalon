@@ -1,0 +1,52 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Env files (never commit real secrets)
+.env
+.env.*
+!.env.example
+
+# Signing keys, certificates, and Firebase/Google configs
+*.pem
+*.jks
+*.keystore
+*.p8
+*.p12
+*.key
+*.mobileprovision
+*.orig.*
+google-services.json
+GoogleService-Info.plist
+
+# Expo / React Native & build outputs
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+ios/
+android/
+*.apk
+*.aab
+*.ipa
+*.tar.gz
+
+# Build & TypeScript
+*.tsbuildinfo
+build/
+coverage/
+
+# Vercel
+.vercel/
+
+# Database dumps
+*.dump
+*.sql.bak
+
+# Logs & OS
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.DS_Store
+Thumbs.db

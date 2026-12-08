@@ -1,0 +1,29 @@
+{
+  "name": "philsalon-register",
+  "private": true,
+  "version": "0.1.0",
+  "workspaces": [
+    "packages/*",
+    "api",
+    "app"
+  ],
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "dev:api": "npm run dev --workspace=@philsalon/api",
+    "dev:app": "npm run start --workspace=@philsalon/app",
+    "smoke:remote": "node scripts/smoke-remote.mjs",
+    "assets:generate": "node scripts/generate-assets.mjs"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.21.0",
+    "eslint": "^9.21.0",
+    "sharp": "^0.35.6",
+    "typescript": "^5.8.2",
+    "typescript-eslint": "^8.26.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
