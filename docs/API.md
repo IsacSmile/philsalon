@@ -56,7 +56,7 @@ All errors return a consistent JSON shape (`ApiErrorSchema`):
 
 | Method | Path | Role | Purpose |
 | --- | --- | --- | --- |
-| `GET` | `/health` | Public | Returns `{ ok: true, serverTime }` in production (`shop`/`timezone` only in dev/test) |
+| `GET` | `/`, `/health` | Public | Returns `{ ok: true, serverTime }` in production (`shop`/`timezone` only in dev/test) |
 | `GET` | `/health/db` | Public | Executes `SELECT 1` against Postgres and returns `{ ok: true }` (`503` `{ ok: false }` on failure) |
 | `POST` | `/auth/staff` | Public | Verify shop PIN; return `staff` JWT (30d) |
 | `POST` | `/auth/staff/barber` | Staff | Pick active barber; return `barber` JWT (30d) |

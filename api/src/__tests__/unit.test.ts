@@ -208,6 +208,13 @@ describe('API hardening (IP extraction, headers, health, error redaction, body l
 
     const testApp = createApp();
 
+    const rootRes = await testApp.request('/');
+    expect(rootRes.status).toBe(200);
+    expect(rootRes.headers.get('x-content-type-options')).toBe('nosniff');
+    expect(rootRes.headers.get('referrer-policy')).toBe('no-referrer');
+    const rootJson = (await rootRes.json()) as Record<string, unknown>;
+    expect(Object.keys(rootJson).sort()).toEqual(['ok', 'serverTime']);
+
     const healthRes = await testApp.request('/health');
     expect(healthRes.status).toBe(200);
     expect(healthRes.headers.get('x-content-type-options')).toBe('nosniff');

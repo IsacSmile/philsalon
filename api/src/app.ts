@@ -98,6 +98,10 @@ export function createApp() {
     return sendError(c, 404, 'NOT_FOUND', 'Endpoint not found');
   });
 
+  app.get('/', (c) => {
+    return c.json(buildHealthPayload(process.env.NODE_ENV));
+  });
+
   app.get('/health', (c) => {
     return c.json(buildHealthPayload(process.env.NODE_ENV));
   });
