@@ -58,7 +58,7 @@ These records are harmless and cannot be hard-deleted through the app (the app o
    npx eas-cli project:init
    ```
    *(Review `app/app.json` after `project:init` if Expo inserts `extra.eas.projectId` and adjust `bundleIdentifier` / `android.package` if using your own domain.)*
-2. Replace the single API URL placeholder **`https://philsalon-api.vercel.app`** in [eas.json](file:///home/faiz/Desktop/Philsalon/app/eas.json) (`build.preview.env.EXPO_PUBLIC_API_URL`, which `production` inherits via `"extends": "preview"`) once your Vercel URL is live, or override per environment in EAS Dashboard.
+2. Verify `EXPO_PUBLIC_API_URL` in [eas.json](file:///home/faiz/Desktop/Philsalon/app/eas.json) (`build.preview.env.EXPO_PUBLIC_API_URL`, which `production` inherits via `"extends": "preview"`) points to `https://api-kappa-five-tylaplc6dy.vercel.app` (or update it if you attach a custom domain later).
    - **Release URL Guard**: `eas-build-post-install` runs [check-release-api-url.mjs](file:///home/faiz/Desktop/Philsalon/scripts/check-release-api-url.mjs) and fails `preview`/`production` builds if `EXPO_PUBLIC_API_URL` is missing, not `https://`, or points to `localhost`, `127.0.0.1`, `10.0.2.2`, `.local`, or any private IP range.
    - **Transport & Permissions**: [app.json](file:///home/faiz/Desktop/Philsalon/app/app.json) disables cleartext traffic in release builds (no `usesCleartextTraffic`, no iOS ATS exceptions) and strips unused Android permissions via `permissions: []` + `blockedPermissions`.
 3. Build Android internal APK (`preview` profile in [eas.json](file:///home/faiz/Desktop/Philsalon/app/eas.json)):

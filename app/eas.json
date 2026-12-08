@@ -20,7 +20,7 @@
         "simulator": false
       },
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://philsalon-api.vercel.app"
+        "EXPO_PUBLIC_API_URL": "https://api-kappa-five-tylaplc6dy.vercel.app"
       }
     },
     "production": {
