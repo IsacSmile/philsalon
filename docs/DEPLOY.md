@@ -33,11 +33,11 @@ These records are harmless and cannot be hard-deleted through the app (the app o
 1. Sign in to Vercel (`vercel login` or Vercel Dashboard) and import this repository.
 2. Configure **Project Settings**:
    - **Root Directory**: `api`
-   - **Root Directory Option**: Enable **Include source files outside of the Root Directory** (required so Vercel resolves `@philsalon/shared` in `../packages/shared/src/index.ts`).
+   - **Root Directory Option**: Keep **Include source files outside of the Root Directory** **enabled** during builds because `npm run build:vercel` bundles `../packages/shared/src/index.ts` at build time (at runtime, the emitted `api/index.mjs` is 100% self-contained with zero workspace or `node_modules` imports).
    - **Framework Preset**: `Other`
    - **Install Command**: `cd .. && npm install`
-   - **Build Command**: *(leave default / empty; `@vercel/node` bundles `api/index.ts` and `@philsalon/shared`)*
-   - **Region / Body Limit / Duration**: Configured in [vercel.json](file:///home/faiz/Desktop/Philsalon/api/vercel.json) (`fra1`, `10s` `maxDuration`) and [app.ts](file:///home/faiz/Desktop/Philsalon/api/src/app.ts) (`16KB` request body limit, `nosniff`, `no-referrer`, `Cache-Control: no-store` on `/auth/*` and `/admin/*`, strict CORS allowlist).
+   - **Build Command**: `npm run build:vercel` (set in [vercel.json](file:///home/faiz/Desktop/Philsalon/api/vercel.json); compiles [vercel.ts](file:///home/faiz/Desktop/Philsalon/api/src/vercel.ts) via `esbuild` into one self-contained `api/index.mjs` targeting `node20` and verifies no unresolved imports remain; no `.ts` file remains in `api/api/` so Vercel never deploys a duplicate function)
+   - **Region / Timeout / Body Limit / Headers**: Configured in [vercel.json](file:///home/faiz/Desktop/Philsalon/api/vercel.json) (`fra1`, `maxDuration: 10`, rewrite `/(.*) -> /api/index`) and [app.ts](file:///home/faiz/Desktop/Philsalon/api/src/app.ts) (`16KB` request body limit, `nosniff`, `no-referrer`, `Cache-Control: no-store` on `/auth/*` and `/admin/*`, strict CORS allowlist).
 3. Set **Environment Variables** in Vercel (**type all values manually in Vercel Dashboard for both Production and Preview**):
    - **`DATABASE_URL`** *(Production & Preview)*: Paste your Neon Postgres connection string (`postgresql://...sslmode=require`). Both environments point to the same database.
    - **`JWT_SECRET`** *(Production & Preview)*: Generate a **new** 64-hex secret locally (different from your local dev secret) and paste it into Vercel:

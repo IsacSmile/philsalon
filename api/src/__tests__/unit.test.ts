@@ -10,6 +10,10 @@ import { API_ROOT_DIR, hasConfirmFlag, resolveApiEnvPath } from '../db/loadEnv';
 import { buildHealthPayload, createApp } from '../app';
 import { resetEnvCacheForTest } from '../lib/env';
 import { resolveClientIpFromRequest } from '../lib/rateLimit';
+import {
+  extractBundleExternalSpecifiers,
+  findDisallowedBundleImports,
+} from '../../scripts/vercel-bundle-lib.mjs';
 import { decodeCursor, encodeCursor } from '../lib/cursor';
 import { dubaiDayRange, parseDubaiLedgerRange } from '../lib/dubai';
 import { AppError } from '../lib/errors';
@@ -259,6 +263,31 @@ describe('API hardening (IP extraction, headers, health, error redaction, body l
     expect(boomText).not.toContain('npg_');
     expect(boomText).not.toContain('client.ts');
     expect(consoleSpy).toHaveBeenCalledWith('Unhandled API error:', 'Error');
+  });
+
+  it('rejects unresolved, workspace, or unbundled imports in the Vercel bundle guard', () => {
+    const sample = `
+      import fs from "node:fs";
+      import crypto from "crypto";
+      import { Shop } from "@philsalon/shared";
+      import { helper } from "./relative";
+      const x = __require("bufferutil");
+      const y = __require("hono");
+    `;
+    const specs = extractBundleExternalSpecifiers(sample);
+    const disallowed = findDisallowedBundleImports(specs);
+    expect(disallowed).toEqual(['@philsalon/shared', './relative', 'hono']);
+
+    expect(
+      findDisallowedBundleImports([
+        'node:module',
+        'node:fs',
+        'http',
+        'crypto',
+        'bufferutil',
+        'utf-8-validate',
+      ]),
+    ).toEqual([]);
   });
 });
 
