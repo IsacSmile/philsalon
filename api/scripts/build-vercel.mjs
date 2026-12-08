@@ -12,7 +12,7 @@ import {
 const currentDir = path.dirname(fileURLToPath(import.meta.url));
 const API_ROOT = path.resolve(currentDir, '..');
 const ENTRY_FILE = path.join(API_ROOT, 'src/vercel.ts');
-const OUT_FILE = path.join(API_ROOT, 'api/index.mjs');
+const OUT_FILE = path.join(API_ROOT, 'dist/vercel-bundle.mjs');
 
 async function buildVercelBundle() {
   await fs.mkdir(path.dirname(OUT_FILE), { recursive: true });
@@ -44,7 +44,7 @@ async function buildVercelBundle() {
 
   const stat = await fs.stat(OUT_FILE);
   console.log(
-    `Built self-contained Vercel bundle: api/index.mjs (${Math.round(stat.size / 1024)}KB, unresolved=0)`,
+    `Built self-contained Vercel bundle: dist/vercel-bundle.mjs (${Math.round(stat.size / 1024)}KB, unresolved=0)`,
   );
 }
 

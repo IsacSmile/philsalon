@@ -37,10 +37,8 @@ android/
 build/
 coverage/
 
-# Vercel & generated API bundle
+# Vercel
 .vercel/
-api/api/*.mjs
-api/api/*.js
 
 # Database dumps
 *.dump
