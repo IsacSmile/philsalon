@@ -56,13 +56,16 @@ export function Button({
           variant !== 'primary' &&
           variant !== 'danger' &&
           styles.otherPressed,
-        isDisabled && styles.disabled,
+        isDisabled &&
+          (variant === 'primary' || variant === 'danger'
+            ? styles.disabledSolid
+            : styles.disabled),
         style,
       ]}
     >
       {loading ? (
         <ActivityIndicator
-          color={variant === 'primary' ? colors.textInverse : colors.accent}
+          color={variant === 'primary' || variant === 'danger' ? colors.textInverse : colors.accent}
           size="small"
         />
       ) : (
@@ -72,7 +75,7 @@ export function Button({
           tone={
             isDisabled
               ? 'disabled'
-              : variant === 'primary'
+              : variant === 'primary' || variant === 'danger'
                 ? 'inverse'
                 : 'primary'
           }
@@ -119,6 +122,11 @@ const styles = StyleSheet.create({
   },
   disabled: {
     opacity: 0.48,
+  },
+  disabledSolid: {
+    backgroundColor: colors.surfaceRaised,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
   text: {
     fontSize: 16,

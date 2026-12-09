@@ -3,6 +3,8 @@ import * as SecureStore from 'expo-secure-store';
 
 export const STAFF_SESSION_KEY = 'philsalon_staff_session_v1';
 export const ADMIN_SESSION_KEY = 'philsalon_admin_session_v1';
+export const REMEMBERED_STAFF_PIN_KEY = 'philsalon_remembered_staff_pin_v1';
+export const REMEMBERED_ADMIN_CRED_KEY = 'philsalon_remembered_admin_cred_v1';
 
 // Web fallback only (native iOS/Android always use expo-secure-store).
 const webMemoryStore = new Map<string, string>();
@@ -29,4 +31,3 @@ export async function deleteSecureItem(key: string): Promise<void> {
   }
   await SecureStore.deleteItemAsync(key);
 }
-

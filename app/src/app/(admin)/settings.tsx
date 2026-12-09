@@ -12,7 +12,12 @@ import Constants from 'expo-constants';
 import { SHOP_NAME, SHOP_TIMEZONE } from '@philsalon/shared';
 import { ApiClientError, toUserErrorMessage } from '@/api/errors';
 import { useChangeAdminPassword, useChangeStaffPin } from '@/api/hooks';
-import { AppText, Button, Card, ServicesManager } from '@/components';
+import { AppText, Button, Card, DeveloperSection, ServicesManager } from '@/components';
+import {
+  clearRememberedStaffPin,
+  readRememberedAdminCred,
+  saveRememberedAdminCred,
+} from '@/session/remembered';
 import {
   validateAdminPasswordChange,
   validateStaffPinChange,
@@ -70,6 +75,7 @@ export default function AdminSettingsScreen() {
         newPin: newPin.trim(),
       });
       hapticSuccess();
+      await clearRememberedStaffPin();
       setPinAdminPassword('');
       setNewPin('');
       setConfirmPin('');
@@ -104,6 +110,13 @@ export default function AdminSettingsScreen() {
         newPassword: newPassword.trim(),
       });
       await setAdminSession({ adminToken: res.token, email: res.admin.email });
+      const existingRemembered = await readRememberedAdminCred();
+      if (existingRemembered) {
+        await saveRememberedAdminCred({
+          email: res.admin.email,
+          password: newPassword.trim(),
+        });
+      }
       hapticSuccess();
       setCurrPassword('');
       setNewPassword('');
@@ -376,6 +389,8 @@ export default function AdminSettingsScreen() {
                 </AppText>
               </View>
             </Card>
+
+            <DeveloperSection variant="card" />
           </ScrollView>
         </KeyboardAvoidingView>
       )}
@@ -438,7 +453,7 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   input: {
-    backgroundColor: colors.surfaceRaised,
+    backgroundColor: colors.background,
     borderWidth: 1,
     borderColor: colors.borderStrong,
     borderRadius: radii.md,

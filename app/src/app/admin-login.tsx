@@ -1,11 +1,16 @@
-import { useRef, useState, type ComponentRef } from 'react';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Redirect, useRouter } from 'expo-router';
 import { loginAdmin } from '@/api/endpoints';
 import { ApiClientError, toUserErrorMessage } from '@/api/errors';
-import { AppText, Button, Card, Screen, Toast } from '@/components';
+import { AppText, Button, Card, Screen, SwitchRow, Toast } from '@/components';
 import { useLayout } from '@/hooks/useLayout';
+import {
+  clearRememberedAdminCred,
+  readRememberedAdminCred,
+  saveRememberedAdminCred,
+} from '@/session/remembered';
 import { useSessionStore } from '@/session/store';
 import { colors, radii, spacing } from '@/theme';
 import { hapticError, hapticSuccess } from '@/utils/haptics';
@@ -22,9 +27,23 @@ export default function AdminLoginScreen() {
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [rememberCred, setRememberCred] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    void readRememberedAdminCred().then((saved) => {
+      if (!active || !saved) return;
+      setEmail((prev) => (prev === '' ? saved.email : prev));
+      setPassword((prev) => (prev === '' ? saved.password : prev));
+      setRememberCred(true);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   if (adminToken) {
     return <Redirect href="/(admin)" />;
@@ -34,14 +53,21 @@ export default function AdminLoginScreen() {
 
   const handleSubmit = async () => {
     if (!canSubmit) return;
+    const trimmedEmail = email.trim();
+    const trimmedPassword = password.trim();
     setLoading(true);
     setErrorMsg(null);
 
     try {
-      const res = await loginAdmin({ email: email.trim(), password: password.trim() });
+      const res = await loginAdmin({ email: trimmedEmail, password: trimmedPassword });
+      if (rememberCred) {
+        await saveRememberedAdminCred({ email: trimmedEmail, password: trimmedPassword });
+      } else {
+        await clearRememberedAdminCred();
+      }
       hapticSuccess();
       await setAdminSession({ adminToken: res.token, email: res.admin.email });
-      setPassword('');
+      if (!rememberCred) setPassword('');
       router.replace('/(admin)');
     } catch (err) {
       hapticError();
@@ -68,12 +94,23 @@ export default function AdminLoginScreen() {
         </View>
 
         <View style={styles.formWrap}>
-          <AppText variant="display" tone="primary">
-            Super Admin
-          </AppText>
-          <AppText variant="body" tone="secondary" style={styles.subtitle}>
-            Sign in to view daily closing and shop settings
-          </AppText>
+          <View style={styles.headerBlock}>
+            <View style={styles.crest}>
+              <Ionicons
+                name="shield-checkmark-outline"
+                size={26}
+                color={colors.accent}
+                accessibilityElementsHidden
+                importantForAccessibility="no-hide-descendants"
+              />
+            </View>
+            <AppText variant="display" tone="primary">
+              Super Admin
+            </AppText>
+            <AppText variant="body" tone="secondary" style={styles.subtitle}>
+              Sign in to view daily closing, barber sales, and shop settings
+            </AppText>
+          </View>
 
           <Card style={styles.card}>
             <View style={styles.field}>
@@ -147,6 +184,18 @@ export default function AdminLoginScreen() {
               </View>
             </View>
 
+            <SwitchRow
+              label="Remember email & password"
+              value={rememberCred}
+              onValueChange={(next) => {
+                setRememberCred(next);
+                if (!next) {
+                  void clearRememberedAdminCred();
+                }
+              }}
+              disabled={loading}
+            />
+
             {errorMsg ? (
               <AppText variant="caption" tone="danger" style={styles.error}>
                 {errorMsg}
@@ -175,16 +224,29 @@ const styles = StyleSheet.create({
   },
   topRow: {
     alignItems: 'flex-start',
-    marginBottom: spacing.lg,
+    marginBottom: spacing.md,
   },
   formWrap: {
     width: '100%',
     maxWidth: 460,
     alignSelf: 'center',
   },
+  headerBlock: {
+    marginBottom: spacing.xl,
+  },
+  crest: {
+    width: 48,
+    height: 48,
+    borderRadius: radii.pill,
+    backgroundColor: colors.accentTint,
+    borderWidth: 1,
+    borderColor: colors.accent,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: spacing.md,
+  },
   subtitle: {
     marginTop: spacing.xs,
-    marginBottom: spacing.xl,
   },
   card: {
     gap: spacing.lg,
@@ -196,7 +258,7 @@ const styles = StyleSheet.create({
     marginBottom: 2,
   },
   input: {
-    backgroundColor: colors.surfaceRaised,
+    backgroundColor: colors.background,
     borderWidth: 1,
     borderColor: colors.borderStrong,
     borderRadius: radii.md,
@@ -213,7 +275,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   eyeBtn: {
-    backgroundColor: colors.surfaceRaised,
+    backgroundColor: colors.background,
     borderWidth: 1,
     borderColor: colors.borderStrong,
     borderRadius: radii.md,

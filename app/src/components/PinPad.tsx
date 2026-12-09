@@ -134,10 +134,10 @@ export function PinPad({
                   style={({ pressed }) => [
                     styles.key,
                     { minHeight: keyHeight },
-                    isEnter && styles.enterKey,
+                    isEnter && (disabled ? styles.enterKeyDisabled : styles.enterKey),
                     isBack && styles.utilKey,
                     pressed && !disabled && (isEnter ? styles.enterPressed : styles.keyPressed),
-                    disabled && styles.keyDisabled,
+                    disabled && !isEnter && styles.keyDisabled,
                   ]}
                 >
                   {isBack ? (
@@ -217,11 +217,16 @@ const styles = StyleSheet.create({
   key: {
     flex: 1,
     borderRadius: radii.card,
-    backgroundColor: colors.surface,
+    backgroundColor: colors.background,
     borderWidth: 1,
     borderColor: colors.border,
     alignItems: 'center',
     justifyContent: 'center',
+    shadowColor: colors.textPrimary,
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 3,
+    elevation: 1,
   },
   utilKey: {
     backgroundColor: colors.surfaceRaised,
@@ -230,14 +235,22 @@ const styles = StyleSheet.create({
     backgroundColor: colors.accent,
     borderColor: colors.accent,
   },
-  keyPressed: {
+  enterKeyDisabled: {
     backgroundColor: colors.surfaceRaised,
+    borderColor: colors.border,
+    elevation: 0,
+    shadowOpacity: 0,
+  },
+  keyPressed: {
+    backgroundColor: colors.accentTint,
     borderColor: colors.accent,
   },
   enterPressed: {
     backgroundColor: colors.accentPressed,
   },
   keyDisabled: {
-    opacity: 0.42,
+    opacity: 0.45,
+    elevation: 0,
+    shadowOpacity: 0,
   },
 });

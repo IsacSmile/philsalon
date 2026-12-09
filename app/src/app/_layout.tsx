@@ -66,7 +66,7 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <AppErrorBoundary key={restartKey} onRestart={handleRestart}>
         <QueryClientProvider client={appQueryClient}>
-          <StatusBar style="light" />
+          <StatusBar style="dark" />
           <RootNavigator />
         </QueryClientProvider>
       </AppErrorBoundary>

@@ -53,8 +53,8 @@ export function SwitchRow({
           onValueChange(next);
         }}
         disabled={disabled}
-        trackColor={{ false: colors.surfaceRaised, true: colors.accent }}
-        thumbColor={colors.textPrimary}
+        trackColor={{ false: colors.borderStrong, true: colors.accent }}
+        thumbColor={colors.background}
       />
     </Pressable>
   );

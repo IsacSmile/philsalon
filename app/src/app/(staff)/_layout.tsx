@@ -1,121 +1,192 @@
 import { useState } from 'react';
-import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useQuery } from '@tanstack/react-query';
 import { Redirect, Tabs, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { AppText, Button, ConfirmSheet, OfflineBanner, Toast } from '@/components';
+import type { Barber } from '@philsalon/shared';
+import { fetchActiveBarbers, selectBarber } from '@/api/endpoints';
+import { toUserErrorMessage } from '@/api/errors';
+import { AppText, OfflineBanner, Toast } from '@/components';
 import { useLayout } from '@/hooks/useLayout';
-import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { useSessionStore } from '@/session/store';
 import { useToastStore } from '@/session/toastStore';
 import { colors, radii, spacing } from '@/theme';
-import { hapticTap } from '@/utils/haptics';
+import { hapticError, hapticSelect, hapticTap } from '@/utils/haptics';
 
 function StaffHeader() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { touchTarget, contentMaxWidth } = useLayout();
-  const reduceMotion = useReduceMotion();
+  const { touchTarget, contentMaxWidth, isShortHeight } = useLayout();
 
+  const staffToken = useSessionStore((s) => s.staffToken);
   const barber = useSessionStore((s) => s.barber);
-  const clearBarberLockAndToken = useSessionStore((s) => s.clearBarberLockAndToken);
+  const setBarberSession = useSessionStore((s) => s.setBarberSession);
   const logoutStaffKeepLock = useSessionStore((s) => s.logoutStaffKeepLock);
+  const showToast = useToastStore((s) => s.show);
 
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [confirmSwitch, setConfirmSwitch] = useState(false);
+  const [switchingId, setSwitchingId] = useState<number | null>(null);
+
+  const barbersQuery = useQuery({
+    queryKey: ['staff', 'barbers', 'active'],
+    queryFn: fetchActiveBarbers,
+    enabled: Boolean(staffToken),
+    staleTime: 60_000,
+  });
 
   if (!barber) return null;
 
+  const activeBarbers: Barber[] =
+    barbersQuery.data && barbersQuery.data.length > 0
+      ? barbersQuery.data
+      : [
+          {
+            id: barber.id,
+            name: barber.name,
+            counterNo: barber.counterNo,
+            isActive: true,
+            createdAt: '',
+          },
+        ];
+
+  const handleSwitchBarber = async (target: Barber) => {
+    if (target.id === barber.id || switchingId !== null) return;
+    hapticSelect();
+    setSwitchingId(target.id);
+    try {
+      const res = await selectBarber({ barberId: target.id });
+      await setBarberSession({
+        barberToken: res.token,
+        barber: {
+          id: res.barber.id,
+          name: res.barber.name,
+          counterNo: res.barber.counterNo,
+        },
+        lockDevice: true,
+      });
+    } catch (err) {
+      hapticError();
+      showToast(toUserErrorMessage(err, 'Could not switch barber. Check Wi-Fi and retry.'), 'error');
+    } finally {
+      setSwitchingId(null);
+    }
+  };
+
   return (
-    <View style={[styles.headerOuter, { paddingTop: insets.top + spacing.sm }]}>
+    <View
+      style={[
+        styles.headerOuter,
+        { paddingTop: insets.top + (isShortHeight ? spacing.xs : spacing.sm) },
+      ]}
+    >
       <View style={[styles.headerInner, { maxWidth: contentMaxWidth }]}>
-        <View style={styles.barberInfo}>
-          <View style={styles.counterPill}>
-            <AppText variant="label" dense tone="accent" tabular>
-              C{barber.counterNo}
-            </AppText>
+        <View style={styles.topRow}>
+          <View style={styles.barberInfo}>
+            <View style={styles.counterPill}>
+              <AppText variant="label" dense tone="accent" tabular>
+                C{barber.counterNo}
+              </AppText>
+            </View>
+            <View style={styles.barberText}>
+              <AppText variant="heading" tone="primary" numberOfLines={1}>
+                {barber.name}
+              </AppText>
+              <AppText variant="caption" dense tone="secondary">
+                Counter {barber.counterNo} · Tap a barber below to switch
+              </AppText>
+            </View>
           </View>
-          <View style={styles.barberText}>
-            <AppText variant="heading" tone="primary" numberOfLines={1}>
-              {barber.name}
-            </AppText>
-            <AppText variant="caption" dense tone="secondary">
-              Counter {barber.counterNo}
-            </AppText>
-          </View>
-        </View>
 
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Barber session menu"
-          onPress={() => {
-            hapticTap();
-            setMenuOpen(true);
-          }}
-          style={({ pressed }) => [
-            styles.menuBtn,
-            { minWidth: touchTarget, minHeight: touchTarget },
-            pressed && styles.menuBtnPressed,
-          ]}
-        >
-          <Ionicons
-            name="ellipsis-horizontal"
-            size={22}
-            color={colors.textPrimary}
-            accessibilityElementsHidden
-            importantForAccessibility="no-hide-descendants"
-          />
-        </Pressable>
-      </View>
-
-      <Modal
-        visible={menuOpen}
-        transparent
-        animationType={reduceMotion ? 'none' : 'fade'}
-        onRequestClose={() => setMenuOpen(false)}
-      >
-        <View style={styles.menuBackdrop}>
           <Pressable
-            style={StyleSheet.absoluteFill}
             accessibilityRole="button"
-            accessibilityLabel="Close menu"
-            onPress={() => setMenuOpen(false)}
-          />
-          <View
-            accessibilityViewIsModal
-            style={[styles.menuCard, { top: insets.top + 58 }]}
+            accessibilityLabel="Log out of staff register"
+            onPress={() => {
+              hapticTap();
+              void logoutStaffKeepLock().then(() => router.replace('/staff-login'));
+            }}
+            hitSlop={4}
+            style={({ pressed }) => [
+              styles.logoutBtn,
+              { minHeight: Math.max(40, touchTarget - 6) },
+              pressed && styles.logoutPressed,
+            ]}
           >
-            <Button
-              title="Switch barber"
-              variant="secondary"
-              onPress={() => {
-                setMenuOpen(false);
-                setConfirmSwitch(true);
-              }}
+            <Ionicons
+              name="log-out-outline"
+              size={18}
+              color={colors.textSecondary}
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
             />
-            <Button
-              title="Log out"
-              variant="ghost"
-              onPress={() => {
-                setMenuOpen(false);
-                void logoutStaffKeepLock().then(() => router.replace('/staff-login'));
-              }}
-            />
-          </View>
+            <AppText variant="caption" dense tone="secondary" style={styles.logoutText}>
+              Log out
+            </AppText>
+          </Pressable>
         </View>
-      </Modal>
 
-      <ConfirmSheet
-        visible={confirmSwitch}
-        title="Switch barber?"
-        message="This will unlock this device and return to the barber picker."
-        confirmLabel="Switch barber"
-        onConfirm={() => {
-          setConfirmSwitch(false);
-          void clearBarberLockAndToken().then(() => router.replace('/barber-picker'));
-        }}
-        onCancel={() => setConfirmSwitch(false)}
-      />
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.switcherRow}
+          accessibilityRole="radiogroup"
+          accessibilityLabel="Active barbers"
+        >
+          {activeBarbers.map((item) => {
+            const selected = item.id === barber.id;
+            const busy = switchingId === item.id;
+            return (
+              <Pressable
+                key={item.id}
+                accessibilityRole="radio"
+                accessibilityLabel={`${item.name}, Counter ${item.counterNo}`}
+                accessibilityState={{ selected, disabled: switchingId !== null }}
+                disabled={switchingId !== null}
+                onPress={() => {
+                  void handleSwitchBarber(item);
+                }}
+                style={({ pressed }) => [
+                  styles.barberChip,
+                  { minHeight: Math.max(44, touchTarget - 4) },
+                  selected ? styles.barberChipSelected : styles.barberChipIdle,
+                  pressed && !selected && styles.barberChipPressed,
+                ]}
+              >
+                {busy ? (
+                  <ActivityIndicator
+                    size="small"
+                    color={selected ? colors.textInverse : colors.accent}
+                  />
+                ) : (
+                  <View
+                    style={[
+                      styles.chipCounterTag,
+                      selected ? styles.chipCounterTagSelected : styles.chipCounterTagIdle,
+                    ]}
+                  >
+                    <AppText
+                      variant="caption"
+                      dense
+                      tone={selected ? 'inverse' : 'accent'}
+                      tabular
+                      style={styles.chipCounterText}
+                    >
+                      {item.counterNo}
+                    </AppText>
+                  </View>
+                )}
+                <AppText
+                  variant="label"
+                  dense
+                  tone={selected ? 'inverse' : 'primary'}
+                  numberOfLines={1}
+                >
+                  {item.name}
+                </AppText>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+      </View>
     </View>
   );
 }
@@ -148,7 +219,7 @@ export default function StaffLayout() {
             </View>
           ),
           tabBarStyle: {
-            backgroundColor: colors.surface,
+            backgroundColor: colors.background,
             borderTopColor: colors.border,
             borderTopWidth: 1,
             height: (isTablet ? 68 : 58) + insets.bottom,
@@ -224,7 +295,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
   },
   headerOuter: {
-    backgroundColor: colors.surface,
+    backgroundColor: colors.background,
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
     paddingBottom: spacing.sm,
@@ -233,15 +304,18 @@ const styles = StyleSheet.create({
   },
   headerInner: {
     width: '100%',
+    gap: spacing.sm,
+  },
+  topRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: spacing.md,
+    gap: spacing.sm,
   },
   barberInfo: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.md,
+    gap: spacing.sm,
     flex: 1,
   },
   counterPill: {
@@ -249,36 +323,70 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.accent,
     borderRadius: radii.md,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs,
+    paddingHorizontal: spacing.sm + 2,
+    paddingVertical: 5,
   },
   barberText: {
     flex: 1,
   },
-  menuBtn: {
-    borderRadius: radii.md,
-    backgroundColor: colors.surfaceRaised,
+  logoutBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    borderRadius: radii.pill,
+    backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
-    alignItems: 'center',
-    justifyContent: 'center',
+    paddingHorizontal: spacing.md,
   },
-  menuBtnPressed: {
+  logoutPressed: {
     borderColor: colors.accent,
   },
-  menuBackdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.35)',
+  logoutText: {
+    fontWeight: '600',
   },
-  menuCard: {
-    position: 'absolute',
-    right: spacing.lg,
-    width: 210,
+  switcherRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingVertical: 2,
+  },
+  barberChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs + 2,
+    borderRadius: radii.pill,
+    borderWidth: 1.5,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 6,
+  },
+  barberChipSelected: {
+    backgroundColor: colors.accent,
+    borderColor: colors.accent,
+  },
+  barberChipIdle: {
     backgroundColor: colors.surface,
-    borderRadius: radii.card,
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
-    padding: spacing.sm,
-    gap: spacing.xs,
+    borderColor: colors.border,
+  },
+  barberChipPressed: {
+    borderColor: colors.accent,
+    backgroundColor: colors.accentTint,
+  },
+  chipCounterTag: {
+    minWidth: 22,
+    height: 22,
+    borderRadius: radii.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 5,
+  },
+  chipCounterTagSelected: {
+    backgroundColor: 'rgba(255, 255, 255, 0.22)',
+  },
+  chipCounterTagIdle: {
+    backgroundColor: colors.accentTint,
+  },
+  chipCounterText: {
+    fontWeight: '700',
   },
 });

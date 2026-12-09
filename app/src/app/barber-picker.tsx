@@ -9,12 +9,10 @@ import {
   AppText,
   BarberCard,
   Button,
-  ConfirmSheet,
   EmptyState,
   ErrorState,
   Screen,
   SkeletonList,
-  SwitchRow,
   Toast,
 } from '@/components';
 import { useLayout } from '@/hooks/useLayout';
@@ -24,7 +22,7 @@ import { hapticError, hapticSuccess } from '@/utils/haptics';
 
 export default function BarberPickerScreen() {
   const router = useRouter();
-  const { columns, isTablet } = useLayout();
+  const { columns } = useLayout();
 
   const staffToken = useSessionStore((s) => s.staffToken);
   const barberToken = useSessionStore((s) => s.barberToken);
@@ -34,9 +32,7 @@ export default function BarberPickerScreen() {
   const logoutStaffKeepLock = useSessionStore((s) => s.logoutStaffKeepLock);
   const clearNotice = useSessionStore((s) => s.clearNotice);
 
-  const [selected, setSelected] = useState<Barber | null>(null);
-  const [lockDevice, setLockDevice] = useState<boolean>(!isTablet);
-  const [submitting, setSubmitting] = useState(false);
+  const [submittingId, setSubmittingId] = useState<number | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
   const barbersQuery = useQuery({
@@ -52,19 +48,13 @@ export default function BarberPickerScreen() {
     return <Redirect href="/(staff)" />;
   }
 
-  const openConfirm = (b: Barber) => {
-    setSelected(b);
-    setLockDevice(!isTablet);
-    setSubmitError(null);
-  };
-
-  const handleConfirm = async () => {
-    if (!selected || submitting) return;
-    setSubmitting(true);
+  const handleSelectImmediate = async (selectedBarber: Barber) => {
+    if (submittingId !== null) return;
+    setSubmittingId(selectedBarber.id);
     setSubmitError(null);
 
     try {
-      const res = await selectBarber({ barberId: selected.id });
+      const res = await selectBarber({ barberId: selectedBarber.id });
       hapticSuccess();
       await setBarberSession({
         barberToken: res.token,
@@ -73,15 +63,14 @@ export default function BarberPickerScreen() {
           name: res.barber.name,
           counterNo: res.barber.counterNo,
         },
-        lockDevice,
+        lockDevice: true,
       });
-      setSelected(null);
       router.replace('/(staff)');
     } catch (err) {
       hapticError();
       setSubmitError(toUserErrorMessage(err, 'Could not select barber. Please try again.'));
     } finally {
-      setSubmitting(false);
+      setSubmittingId(null);
     }
   };
 
@@ -108,10 +97,10 @@ export default function BarberPickerScreen() {
       <View style={styles.topBar}>
         <View style={styles.titleCol}>
           <AppText variant="title" tone="primary">
-            Select Barber
+            Choose Barber
           </AppText>
           <AppText variant="body" tone="secondary" style={styles.subtitle}>
-            Tap your counter to begin
+            Tap any counter — you can switch anytime inside
           </AppText>
         </View>
         <Button
@@ -148,39 +137,22 @@ export default function BarberPickerScreen() {
           {items.map((item) => (
             <View
               key={item.id}
-              style={[styles.gridItem, { width: cardWidthPercent }]}
+              style={[
+                styles.gridItem,
+                { width: cardWidthPercent },
+                submittingId !== null && submittingId !== item.id && styles.dimmed,
+              ]}
             >
-              <BarberCard barber={item} onPress={() => openConfirm(item)} />
+              <BarberCard
+                barber={item}
+                onPress={() => {
+                  void handleSelectImmediate(item);
+                }}
+              />
             </View>
           ))}
         </View>
       )}
-
-      <ConfirmSheet
-        visible={Boolean(selected)}
-        title={
-          selected
-            ? `Continue as ${selected.name} (Counter ${selected.counterNo})`
-            : ''
-        }
-        message="All entries logged in this session will be recorded under this counter."
-        confirmLabel="Continue"
-        loading={submitting}
-        onConfirm={() => {
-          void handleConfirm();
-        }}
-        onCancel={() => {
-          if (!submitting) setSelected(null);
-        }}
-      >
-        <SwitchRow
-          label="Lock this device to this barber"
-          description="Skip the barber picker next time after entering the shop PIN."
-          value={lockDevice}
-          onValueChange={setLockDevice}
-          disabled={submitting}
-        />
-      </ConfirmSheet>
     </Screen>
   );
 }
@@ -206,5 +178,8 @@ const styles = StyleSheet.create({
   },
   gridItem: {
     padding: spacing.sm,
+  },
+  dimmed: {
+    opacity: 0.55,
   },
 });

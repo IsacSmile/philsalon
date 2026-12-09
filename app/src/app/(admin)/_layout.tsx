@@ -122,7 +122,7 @@ export default function AdminLayout() {
             </View>
           ),
           tabBarStyle: {
-            backgroundColor: colors.surface,
+            backgroundColor: colors.background,
             borderTopColor: colors.border,
             borderTopWidth: 1,
             height: (isTablet ? 68 : 58) + insets.bottom,
@@ -146,6 +146,20 @@ export default function AdminLayout() {
             tabBarIcon: ({ focused, size }) => (
               <Ionicons
                 name="stats-chart-outline"
+                size={isTablet ? size + 4 : size}
+                color={focused ? colors.accent : colors.textSecondary}
+              />
+            ),
+          }}
+        />
+        <Tabs.Screen
+          name="sales"
+          options={{
+            title: 'Sales',
+            tabBarAccessibilityLabel: 'Sales',
+            tabBarIcon: ({ focused, size }) => (
+              <Ionicons
+                name="wallet-outline"
                 size={isTablet ? size + 4 : size}
                 color={focused ? colors.accent : colors.textSecondary}
               />
@@ -201,6 +215,13 @@ export default function AdminLayout() {
             title: 'Entry Audit',
           }}
         />
+        <Tabs.Screen
+          name="barber/[id]"
+          options={{
+            href: null,
+            title: 'Barber Sales',
+          }}
+        />
       </Tabs>
     </View>
   );
@@ -212,7 +233,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
   },
   headerOuter: {
-    backgroundColor: colors.surface,
+    backgroundColor: colors.background,
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
     paddingBottom: spacing.sm,

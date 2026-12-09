@@ -566,7 +566,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.md,
     flex: 1,
-    minWidth: 140,
+    minWidth: 190,
   },
   iconCircle: {
     width: 42,
@@ -590,6 +590,8 @@ const styles = StyleSheet.create({
   actionsRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'flex-end',
+    marginLeft: 'auto',
     gap: spacing.xs,
   },
   iconActionBtn: {

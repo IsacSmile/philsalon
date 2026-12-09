@@ -5,6 +5,7 @@ export * from './Button';
 export * from './CalendarPickerModal';
 export * from './Card';
 export * from './ConfirmSheet';
+export * from './DeveloperSection';
 export * from './EmptyState';
 export * from './EntryForm';
 export * from './ErrorState';

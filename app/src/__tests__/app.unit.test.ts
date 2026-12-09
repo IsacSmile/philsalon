@@ -34,7 +34,16 @@ import {
   formatDigitsToHHmm,
   getLedgerPresetRange,
 } from '@/domain/ledger';
-import { formatAedAmount, formatAedWithCurrency } from '@/domain/moneyFormat';
+import {
+  addMoneyStrings,
+  computeBarberCollectedTotal,
+  formatAedAmount,
+  formatAedWithCurrency,
+} from '@/domain/moneyFormat';
+import {
+  parseRememberedAdminCred,
+  parseRememberedStaffPin,
+} from '@/domain/remembered';
 import {
   computeEntryPatchDiff,
   isEntryFormValid,
@@ -719,5 +728,29 @@ describe('Phase 6 admin pure helpers', () => {
     expect(validateReleaseApiUrl('http://localhost:3001', 'development').ok).toBe(true);
     expect(validateReleaseApiUrl('http://192.168.1.38:3001', 'development').ok).toBe(true);
     expect(validateReleaseApiUrl('http://10.0.2.2:3001', 'development').ok).toBe(true);
+  });
+
+  it('adds decimal money strings accurately without JS floats and parses remembered credentials', () => {
+    expect(addMoneyStrings('0.10', '0.20', '100.05')).toBe('100.35');
+    expect(addMoneyStrings()).toBe('0.00');
+    expect(
+      computeBarberCollectedTotal({
+        cash: '125.50',
+        card: '80.00',
+        cashTips: '10.00',
+        cardTips: '5.25',
+      }),
+    ).toBe('220.75');
+
+    expect(parseRememberedStaffPin(null)).toBeNull();
+    expect(parseRememberedStaffPin('{bad')).toBeNull();
+    expect(parseRememberedStaffPin(JSON.stringify({ pin: '12' }))).toBeNull();
+    expect(parseRememberedStaffPin(JSON.stringify({ pin: '2468' }))).toBe('2468');
+
+    expect(parseRememberedAdminCred(null)).toBeNull();
+    expect(parseRememberedAdminCred(JSON.stringify({ email: '', password: 'x' }))).toBeNull();
+    expect(
+      parseRememberedAdminCred(JSON.stringify({ email: 'admin@philsalon.ae', password: 'secret' })),
+    ).toEqual({ email: 'admin@philsalon.ae', password: 'secret' });
   });
 });

@@ -42,6 +42,8 @@ export default function NewEntryScreen() {
   const [canRetry, setCanRetry] = useState(false);
 
   useEffect(() => {
+    setSubmitError(null);
+    setCanRetry(false);
     if (barberId && (!draftHydrated || draftBarberId !== barberId)) {
       void hydrateForBarber(barberId);
     }
